@@ -198,7 +198,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_campaign uuid;
   v_participant uuid;
@@ -243,7 +243,7 @@ begin
 
   return jsonb_build_object('campaign_id',v_campaign,'participant_id',v_participant,'code',v_code);
 end;
-$;
+$$;
 revoke all on function public.create_referral_campaign(uuid,text,text,text,text,integer,integer) from public, anon;
 grant execute on function public.create_referral_campaign(uuid,text,text,text,text,integer,integer) to authenticated;
 
