@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient, supabaseAdmin } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/server";
 import { ANTIBOT_MESSAGE, verifyAntiBot } from "@/lib/antibot";
 import { clientIp, limitRequest } from "@/lib/ratelimit";
 
@@ -31,8 +31,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     return NextResponse.redirect(back + "?error=" + encodeURIComponent("Revisa los datos y autoriza el tratamiento de datos."), 303);
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("claim_referral", {
+  const admin = supabaseAdmin();
+  const { data, error } = await admin.rpc("claim_referral", {
     p_code: code,
     p_first_name: firstName,
     p_phone: phone,
@@ -58,7 +58,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const result = data as { customer_id?: string; new_customer?: boolean };
   const customerId = result.customer_id;
   if (customerId && result.new_customer === true) {
-    const admin = supabaseAdmin();
     const { data: card } = await admin.from("customer_cards")
       .select("token")
       .eq("customer_id", customerId)
