@@ -177,6 +177,70 @@ grant select on public.referral_claims, public.referral_vouchers to authenticate
 revoke all on public.referral_campaigns, public.referral_participants,
   public.referral_links, public.referral_claims, public.referral_vouchers from anon;
 
+
+-- Atomic campaign bootstrap: campaign + participant + shareable link in one tx.
+create or replace function public.create_referral_campaign(
+  p_organization_id uuid,
+  p_name text,
+  p_participant_name text,
+  p_referred_reward_label text,
+  p_referrer_reward_label text default null,
+  p_max_referrals integer default null,
+  p_validity_days integer default 30
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_campaign uuid;
+  v_participant uuid;
+  v_code text;
+begin
+  if auth.uid() is null or not public.current_user_has_role(
+    p_organization_id, array['owner','admin','manager']
+  ) then
+    raise exception 'forbidden';
+  end if;
+  if p_name is null or char_length(btrim(p_name)) not between 2 and 120
+     or p_participant_name is null or char_length(btrim(p_participant_name)) not between 1 and 120
+     or p_referred_reward_label is null or char_length(btrim(p_referred_reward_label)) not between 1 and 120
+     or (p_referrer_reward_label is not null and char_length(btrim(p_referrer_reward_label)) > 120)
+     or (p_max_referrals is not null and p_max_referrals not between 1 and 100000)
+     or p_validity_days not between 1 and 3650 then
+    raise exception 'invalid_campaign_data';
+  end if;
+
+  insert into public.referral_campaigns (
+    organization_id, name, status, starts_at, max_referrals_per_participant,
+    voucher_validity_days, referred_reward, referrer_reward, created_by
+  ) values (
+    p_organization_id, btrim(p_name), 'active', now(), p_max_referrals,
+    p_validity_days, jsonb_build_object('type','custom','label',btrim(p_referred_reward_label)),
+    case when nullif(btrim(p_referrer_reward_label),'') is null then null
+      else jsonb_build_object('type','custom','label',btrim(p_referrer_reward_label)) end,
+    auth.uid()
+  ) returning id into v_campaign;
+
+  insert into public.referral_participants (
+    organization_id, participant_type, display_name
+  ) values (
+    p_organization_id, 'partner', btrim(p_participant_name)
+  ) returning id into v_participant;
+
+  insert into public.referral_links (
+    organization_id, campaign_id, participant_id
+  ) values (
+    p_organization_id, v_campaign, v_participant
+  ) returning code into v_code;
+
+  return jsonb_build_object('campaign_id',v_campaign,'participant_id',v_participant,'code',v_code);
+end;
+$;
+revoke all on function public.create_referral_campaign(uuid,text,text,text,text,integer,integer) from public, anon;
+grant execute on function public.create_referral_campaign(uuid,text,text,text,text,integer,integer) to authenticated;
+
 -- Public landing: intentionally returns only campaign/merchant/reward copy.
 create or replace function public.get_referral_offer(p_code text)
 returns jsonb
