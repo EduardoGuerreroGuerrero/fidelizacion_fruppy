@@ -106,7 +106,7 @@ export default async function ReferralsPage({
                 </div>
                 <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">{statusLabel[campaign.status] ?? campaign.status}</span>
               </div>
-              <CampaignLinks campaignId={campaign.id} orgId={org.id} slug={slug} />
+              <CampaignLinks campaignId={campaign.id} orgId={org.id} />
             </article>
           ))}
           {campaigns.length === 0 ? <p className="rounded-2xl border border-dashed border-ink/15 p-8 text-center text-sm text-ink-soft">Aún no hay campañas. Crea la primera para generar tu enlace de referidos.</p> : null}
@@ -116,7 +116,7 @@ export default async function ReferralsPage({
   );
 }
 
-async function CampaignLinks({ campaignId, orgId, slug }: { campaignId: string; orgId: string; slug: string }) {
+async function CampaignLinks({ campaignId, orgId }: { campaignId: string; orgId: string }) {
   const supabase = await createClient();
   const { data: links } = await supabase.from("referral_links")
     .select("code, referral_participants(display_name)")
