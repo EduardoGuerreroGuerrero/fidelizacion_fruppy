@@ -50,3 +50,36 @@ export async function createReferralCampaign(slug: string, formData: FormData) {
   if (error) redirect(back + "?error=" + encodeURIComponent("No fue posible crear la campaña. Verifica los datos e inténtalo de nuevo."));
   redirect(back + "?ok=" + encodeURIComponent("Campaña creada y enlace generado."));
 }
+
+export async function redeemReferralVoucher(slug: string, formData: FormData) {
+  const code = String(formData.get("voucher_code") ?? "").trim().toUpperCase();
+  const back = `/dashboard/${encodeURIComponent(slug)}/referrals`;
+  if (!/^[A-Z0-9]{8,16}$/.test(code)) {
+    redirect(back + "?error=" + encodeURIComponent("Código de beneficio inválido."));
+  }
+
+  const supabase = await createClient();
+  const user = await getAuthUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase
+    .from("organization_members")
+    .select("organization_id,role,organizations!inner(slug)")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .eq("organizations.slug", slug)
+    .maybeSingle();
+  if (!membership || !["owner", "admin", "manager", "staff"].includes(membership.role)) {
+    redirect("/dashboard?error=" + encodeURIComponent("No tienes permisos para validar beneficios."));
+  }
+
+  const { error } = await supabase.rpc("redeem_referral_voucher", { p_code: code });
+  if (error) {
+    const message = error.message.includes("voucher_already_redeemed")
+      ? "Este beneficio ya fue utilizado."
+      : error.message.includes("voucher_expired")
+        ? "Este beneficio está vencido."
+        : "No se pudo validar el beneficio. Comprueba que pertenezca a este comercio.";
+    redirect(back + "?error=" + encodeURIComponent(message));
+  }
+  redirect(back + "?ok=" + encodeURIComponent("Beneficio validado correctamente."));
+}
