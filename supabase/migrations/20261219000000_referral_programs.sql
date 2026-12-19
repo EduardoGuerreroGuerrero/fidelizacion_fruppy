@@ -490,6 +490,7 @@ begin
    where id = v_voucher.id;
 
   return jsonb_build_object(
+    'status', 'redeemed',
     'voucher_id', v_voucher.id,
     'beneficiary_name', v_voucher.beneficiary_name,
     'beneficiary_type', v_voucher.beneficiary_type,
