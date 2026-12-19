@@ -112,7 +112,7 @@ create table public.referral_vouchers (
   redeemed_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   foreign key (organization_id, participant_id)
-    references public.referral_participants(organization_id, id) on delete set null,
+    references public.referral_participants(organization_id, id) on delete restrict,
   check ((status = 'redeemed') = (redeemed_at is not null))
 );
 create index referral_vouchers_org_status_idx
