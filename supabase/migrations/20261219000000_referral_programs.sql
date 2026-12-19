@@ -276,7 +276,6 @@ begin
     'description', v.description,
     'organization_name', v.organization_name,
     'referred_reward', v.referred_reward,
-    'referrer_reward', v.referrer_reward,
     'voucher_validity_days', v.voucher_validity_days
   );
 end;
@@ -358,6 +357,12 @@ begin
     end if;
   end if;
 
+  -- Serialize by organization + normalized phone BEFORE checking for an
+  -- existing claim, including when the same person uses two different links.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(v_link.organization_id::text || ':' || v_phone)
+  );
+
   -- A phone number can claim a given campaign only once.
   if exists (
     select 1 from public.referral_claims
@@ -366,11 +371,6 @@ begin
   ) then
     raise exception 'referral_already_claimed';
   end if;
-
-  -- Serialize customer creation/reuse by organization + normalized phone.
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtext(v_link.organization_id::text || ':' || v_phone)
-  );
   select id into v_customer from public.customers
    where organization_id = v_link.organization_id
      and pg_catalog.regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') = v_phone
