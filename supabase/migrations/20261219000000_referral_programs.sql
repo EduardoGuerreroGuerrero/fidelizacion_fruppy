@@ -385,6 +385,25 @@ begin
     where id = v_customer;
   end if;
 
+  -- Provision the customer's loyalty account and private QR card for every
+  -- active program, following the existing QR registration model.
+  for v_program in
+    select id from public.loyalty_programs
+     where organization_id = v_link.organization_id and status = 'active'
+  loop
+    insert into public.loyalty_accounts (organization_id, customer_id, program_id)
+    values (v_link.organization_id, v_customer, v_program.id)
+    on conflict (organization_id, customer_id, program_id) do nothing;
+
+    select id into v_account from public.loyalty_accounts
+     where organization_id = v_link.organization_id
+       and customer_id = v_customer and program_id = v_program.id;
+
+    insert into public.customer_cards (organization_id, customer_id, account_id)
+    values (v_link.organization_id, v_customer, v_account)
+    on conflict (account_id) do nothing;
+  end loop;
+
   insert into public.referral_claims (
     organization_id, campaign_id, link_id, participant_id,
     customer_id, referred_first_name, phone_normalized
