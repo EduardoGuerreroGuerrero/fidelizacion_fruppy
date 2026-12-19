@@ -72,7 +72,10 @@ export async function redeemReferralVoucher(slug: string, formData: FormData) {
     redirect("/dashboard?error=" + encodeURIComponent("No tienes permisos para validar beneficios."));
   }
 
-  const { error } = await supabase.rpc("redeem_referral_voucher", { p_code: code });
+  const { data, error } = await supabase.rpc("redeem_referral_voucher", { p_code: code });
+  if (data && (data as { status?: string }).status === "expired") {
+    redirect(back + "?error=" + encodeURIComponent("Este beneficio está vencido."));
+  }
   if (error) {
     const message = error.message.includes("voucher_already_redeemed")
       ? "Este beneficio ya fue utilizado."
