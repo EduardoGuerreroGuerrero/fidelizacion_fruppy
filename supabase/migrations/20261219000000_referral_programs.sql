@@ -310,6 +310,7 @@ declare
   v_expires timestamptz;
   v_program record;
   v_account uuid;
+  v_customer_new boolean := false;
 begin
   if coalesce(p_data_consent, false) is not true then
     raise exception 'data_consent_required';
@@ -382,6 +383,7 @@ begin
       v_link.organization_id, btrim(p_first_name), nullif(btrim(p_email), ''),
       v_phone, now()
     ) returning id into v_customer;
+    v_customer_new := true;
   else
     update public.customers set
       data_consent_at = coalesce(data_consent_at, now()),
@@ -441,8 +443,7 @@ begin
   return jsonb_build_object(
     'claim_id', v_claim,
     'customer_id', v_customer,
-    'referred_voucher_code', v_referred_voucher,
-    'referrer_voucher_code', v_referrer_voucher,
+    'new_customer', v_customer_new,
     'expires_at', v_expires
   );
 end;
