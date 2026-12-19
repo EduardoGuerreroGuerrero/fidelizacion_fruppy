@@ -55,8 +55,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     return NextResponse.redirect(back + "?error=" + encodeURIComponent(message), 303);
   }
 
-  const customerId = (data as { customer_id?: string }).customer_id;
-  if (customerId) {
+  const result = data as { customer_id?: string; new_customer?: boolean };
+  const customerId = result.customer_id;
+  if (customerId && result.new_customer === true) {
     const admin = supabaseAdmin();
     const { data: card } = await admin.from("customer_cards")
       .select("token")
