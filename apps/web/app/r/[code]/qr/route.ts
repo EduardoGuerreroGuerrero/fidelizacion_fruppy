@@ -1,7 +1,5 @@
 import QRCode from "qrcode";
 
-export const runtime = "nodejs";
-
 export async function GET(
   req: Request,
   ctx: { params: Promise<{ code: string }> },
