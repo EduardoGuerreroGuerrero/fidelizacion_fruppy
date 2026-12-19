@@ -30,7 +30,8 @@ create table public.referral_campaigns (
   updated_at timestamptz not null default now(),
   check (starts_at is null or ends_at is null or ends_at > starts_at),
   check (jsonb_typeof(referred_reward) = 'object'),
-  check (referrer_reward is null or jsonb_typeof(referrer_reward) = 'object')
+  check (referrer_reward is null or jsonb_typeof(referrer_reward) = 'object'),
+  unique (organization_id, id)
 );
 create index referral_campaigns_org_status_idx
   on public.referral_campaigns (organization_id, status, created_at desc);
