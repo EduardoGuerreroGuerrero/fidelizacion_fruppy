@@ -494,8 +494,8 @@ end;
 $$;
 
 revoke all on function public.get_referral_offer(text) from public;
-revoke all on function public.claim_referral(text, text, text, text, boolean) from public;
+revoke all on function public.claim_referral(text, text, text, text, boolean) from public, anon, authenticated;
 revoke all on function public.redeem_referral_voucher(text) from public, anon;
 grant execute on function public.get_referral_offer(text) to anon, authenticated;
-grant execute on function public.claim_referral(text, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.claim_referral(text, text, text, text, boolean) to service_role;
 grant execute on function public.redeem_referral_voucher(text) to authenticated;
