@@ -504,5 +504,11 @@ revoke all on function public.get_referral_offer(text) from public;
 revoke all on function public.claim_referral(text, text, text, text, boolean) from public, anon, authenticated;
 revoke all on function public.redeem_referral_voucher(text) from public, anon;
 grant execute on function public.get_referral_offer(text) to anon, authenticated;
-grant execute on function public.claim_referral(text, text, text, text, boolean) to service_role;
+do $
+begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname = 'service_role') then
+    grant execute on function public.claim_referral(text, text, text, text, boolean) to service_role;
+  end if;
+end;
+$;
 grant execute on function public.redeem_referral_voucher(text) to authenticated;
