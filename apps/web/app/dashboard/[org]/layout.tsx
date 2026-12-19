@@ -35,6 +35,7 @@ const NAV_GROUPS: readonly { label: string; items: readonly Gated[] }[] = [
     items: [
       { item: ["analytics", "Analítica"], min: "all" },
       { item: ["campaigns", "Campañas"], min: "manager" },
+      { item: ["referrals", "Referidos"], min: "manager" },
       { item: ["join", "QR registro"], min: "manager" },
     ],
   },
