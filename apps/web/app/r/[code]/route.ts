@@ -27,7 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const consent = form.get("data_consent") === "on";
   if (!consent || firstName.length < 1 || firstName.length > 80 ||
       phone.length < 7 || phone.length > 32 ||
-      (email && (email.length > 254 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)))) {
+      (email && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))) {
     return NextResponse.redirect(back + "?error=" + encodeURIComponent("Revisa los datos y autoriza el tratamiento de datos."), 303);
   }
 
