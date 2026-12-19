@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
-import { createReferralCampaign } from "./actions";
+import { createReferralCampaign, redeemReferralVoucher } from "./actions";
 
 export const instant = false;
 
@@ -34,6 +34,9 @@ export default async function ReferralsPage({
     .select("id,name,status,starts_at,ends_at,created_at,max_referrals_per_participant")
     .eq("organization_id", org.id).order("created_at", { ascending: false }).limit(50);
   const campaigns = (data ?? []) as Campaign[];
+  const { data: vouchers } = await supabase.from("referral_vouchers")
+    .select("id,code,beneficiary_name,beneficiary_type,reward_snapshot,status,expires_at,created_at")
+    .eq("organization_id", org.id).order("created_at", { ascending: false }).limit(100);
   const ids = campaigns.map((c) => c.id);
   const { data: claims } = ids.length
     ? await supabase.from("referral_claims").select("campaign_id").eq("organization_id", org.id).in("campaign_id", ids)
@@ -110,6 +113,31 @@ export default async function ReferralsPage({
             </article>
           ))}
           {campaigns.length === 0 ? <p className="rounded-2xl border border-dashed border-ink/15 p-8 text-center text-sm text-ink-soft">Aún no hay campañas. Crea la primera para generar tu enlace de referidos.</p> : null}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-ink/10 bg-white p-5 shadow-sm">
+        <h2 className="font-semibold">Validar beneficio</h2>
+        <p className="mt-1 text-sm text-ink-soft">El personal del comercio puede ingresar el código para marcar el beneficio como utilizado. Cada código se acepta una sola vez.</p>
+        <form action={redeemReferralVoucher.bind(null, slug)} className="mt-3 flex flex-wrap gap-2">
+          <input name="voucher_code" required maxLength={16} placeholder="Código del beneficio" className="min-w-0 flex-1 rounded-xl border border-ink/15 px-3 py-2 uppercase" />
+          <button className="rounded-full bg-brand-dark px-4 py-2 text-sm font-semibold text-white">Validar código</button>
+        </form>
+      </section>
+
+      <section>
+        <h2 className="mb-3 font-semibold">Beneficios emitidos</h2>
+        <div className="space-y-2">
+          {(vouchers ?? []).map((voucher) => (
+            <article key={voucher.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-white p-3">
+              <div className="min-w-0">
+                <p className="font-medium">{voucher.beneficiary_name} · {voucher.beneficiary_type === "referred" ? "Nuevo cliente" : "Referente"}</p>
+                <p className="mt-0.5 text-xs text-ink-soft">{(voucher.reward_snapshot as { label?: string })?.label ?? "Beneficio"} · Código <span className="font-mono font-semibold tracking-wide">{voucher.code}</span></p>
+              </div>
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">{voucher.status === "available" ? "Disponible" : voucher.status === "redeemed" ? "Canjeado" : voucher.status === "expired" ? "Vencido" : "Cancelado"}</span>
+            </article>
+          ))}
+          {(vouchers ?? []).length === 0 ? <p className="rounded-xl border border-dashed border-ink/15 p-5 text-center text-sm text-ink-soft">Aún no se han emitido beneficios.</p> : null}
         </div>
       </section>
     </div>
