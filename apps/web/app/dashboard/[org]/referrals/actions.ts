@@ -37,24 +37,21 @@ export async function createReferralCampaign(slug: string, formData: FormData) {
   }
 
   const orgId = membership.organization_id;
-  const { data: campaign, error: campaignError } = await supabase
-    .from("referral_campaigns")
-    .insert({
-      organization_id: orgId,
-      name,
-      status: "active",
-      starts_at: new Date().toISOString(),
-      max_referrals_per_participant: maxReferrals,
-      voucher_validity_days: validity,
-      referred_reward: { type: "custom", label: referredLabel },
-      referrer_reward: referrerLabel ? { type: "custom", label: referrerLabel } : null,
-      created_by: user.id,
-    })
-    .select("id")
-    .single();
+  const { error: campaignError } = await supabase.rpc("create_referral_campaign", {
+    p_organization_id: orgId,
+    p_name: name,
+    p_participant_name: participantName,
+    p_referred_reward_label: referredLabel,
+    p_referrer_reward_label: referrerLabel || null,
+    p_max_referrals: maxReferrals,
+    p_validity_days: validity,
+  });
 
-  if (campaignError || !campaign) {
-    redirect(`/dashboard/${encodeURIComponent(slug)}/referrals?error=${encodeURIComponent("No fue posible crear la campaña.")}`);
+  if (campaignError) {
+    redirect(`/dashboard/${encodeURIComponent(slug)}/referrals?error=${encodeURIComponent("No fue posible crear la campaña. Verifica los datos e inténtalo de nuevo.")}`);
+  }
+
+  redirect(`/dashboard/${encodeURIComponent(slug)}/referrals?error=${encodeURIComponent("No fue posible crear la campaña.")}`);
   }
 
   const { data: participant, error: participantError } = await supabase
