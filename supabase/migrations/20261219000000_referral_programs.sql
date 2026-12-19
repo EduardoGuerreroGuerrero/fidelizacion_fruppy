@@ -38,17 +38,22 @@ create index referral_campaigns_org_status_idx
 create trigger referral_campaigns_updated_at before update on public.referral_campaigns
   for each row execute function public.set_updated_at();
 
+alter table public.customers
+  add constraint customers_org_id_id_referrals_key unique (organization_id, id);
+
 create table public.referral_participants (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   participant_type text not null default 'partner'
     check (participant_type in ('partner','customer','staff','other')),
-  customer_id uuid references public.customers(id) on delete set null,
+  customer_id uuid,
   display_name text not null check (char_length(display_name) between 1 and 120),
   phone text,
   status text not null default 'active' check (status in ('active','inactive')),
   created_at timestamptz not null default now(),
   unique (organization_id, id),
+  foreign key (organization_id, customer_id)
+    references public.customers(organization_id, id) on delete restrict,
   check (participant_type <> 'customer' or customer_id is not null)
 );
 create index referral_participants_org_idx
