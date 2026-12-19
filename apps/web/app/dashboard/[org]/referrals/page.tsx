@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { createReferralCampaign, redeemReferralVoucher } from "./actions";
@@ -154,8 +155,12 @@ async function CampaignLinks({ campaignId, orgId }: { campaignId: string; orgId:
     {links.map((link) => {
       const participant = Array.isArray(link.referral_participants) ? link.referral_participants[0] : link.referral_participants;
       const url = `https://pineappleloyalty.com/r/${link.code}`;
-      return <li key={link.code} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="text-ink-soft">{participant?.display_name ?? "Referente"}</span>
+      return <li key={link.code} className="flex flex-wrap items-center gap-3 text-sm">
+        <Image src={`/r/${link.code}/qr`} alt={`Código QR de ${participant?.display_name ?? "referente"}`} width={72} height={72} unoptimized className="size-[72px] rounded-lg border border-ink/10 p-1" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium text-ink">{participant?.display_name ?? "Referente"}</p>
+          <p className="mt-0.5 break-all text-xs text-ink-soft">{url}</p>
+        </div>
         <Link href={url} target="_blank" className="font-medium text-brand underline underline-offset-2">Abrir enlace</Link>
       </li>;
     })}
