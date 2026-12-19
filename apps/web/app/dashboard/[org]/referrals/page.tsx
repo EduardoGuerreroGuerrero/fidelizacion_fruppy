@@ -51,8 +51,8 @@ export default async function ReferralsPage({
         <p className="text-sm font-medium text-brand">Marketing</p>
         <h1 className="mt-1 text-2xl font-semibold">Programa de referidos</h1>
         <p className="mt-1 max-w-2xl text-sm text-ink-soft">
-          Convierte las recomendaciones en nuevos clientes. Crea campañas, comparte enlaces
-          y entrega beneficios al invitado y al referente.
+          Activa el boca a boca de tu comercio. Crea campañas, comparte enlaces o códigos QR
+          y entrega beneficios configurables a nuevos clientes y referentes.
         </p>
       </header>
       {ok ? <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-800">{ok}</p> : null}
