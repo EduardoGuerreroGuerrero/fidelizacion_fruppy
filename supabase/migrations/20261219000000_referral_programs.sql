@@ -308,6 +308,8 @@ declare
   v_referred_voucher text;
   v_referrer_voucher text;
   v_expires timestamptz;
+  v_program record;
+  v_account uuid;
 begin
   if coalesce(p_data_consent, false) is not true then
     raise exception 'data_consent_required';
@@ -339,6 +341,9 @@ begin
    where id = v_link.participant_id and organization_id = v_link.organization_id
      and status = 'active';
   if not found then raise exception 'referral_participant_inactive'; end if;
+  if not exists (select 1 from public.loyalty_programs where organization_id = v_link.organization_id and status = 'active') then
+    raise exception 'no_program';
+  end if;
 
   -- Serialize claims per referral link to enforce the configured cap under load.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext(v_link.id::text));
@@ -470,7 +475,7 @@ begin
   if v_voucher.status <> 'available' then raise exception 'voucher_not_available'; end if;
   if v_voucher.expires_at is not null and v_voucher.expires_at <= now() then
     update public.referral_vouchers set status = 'expired' where id = v_voucher.id;
-    raise exception 'voucher_expired';
+    return jsonb_build_object('status','expired');
   end if;
 
   update public.referral_vouchers
