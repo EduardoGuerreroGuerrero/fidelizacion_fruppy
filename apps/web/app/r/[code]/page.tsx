@@ -39,7 +39,7 @@ export default async function ReferralLanding({
                 <p className="mt-1 font-semibold text-ink">{offer.referred_reward?.label ?? "Beneficio de bienvenida"}</p>
               </div>
               {error ? <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
-              <form method="post" action={`/r/${code}`} className="mt-5 space-y-4">
+              <form method="post" action={`/api/referrals/${code}`} className="mt-5 space-y-4">
                 <label className="sr-only" aria-hidden="true">Empresa<input name="empresa" tabIndex={-1} autoComplete="off" /></label>
                 <label className="block text-sm font-medium text-ink">Nombre
                   <input name="first_name" required maxLength={80} autoComplete="given-name" className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2.5" />
