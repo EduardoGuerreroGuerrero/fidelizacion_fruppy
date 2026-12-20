@@ -9,14 +9,14 @@ export async function createReferralCampaign(slug: string, formData: FormData) {
   const referredLabel = String(formData.get("referred_reward") ?? "").trim();
   const referrerLabel = String(formData.get("referrer_reward") ?? "").trim();
   const maxRaw = String(formData.get("max_referrals") ?? "").trim();
-  const validity = Number(formData.get("validity_days") ?? 30);
+  const validity = Number(formData.get("validity_days") ?? 30);\n  const minimumGoal = Number(formData.get("minimum_referrals_for_reward") ?? 3);\n  const terms = String(formData.get("terms_and_conditions") ?? "").trim();
   const maxReferrals = maxRaw ? Number(maxRaw) : null;
   const back = `/dashboard/${encodeURIComponent(slug)}/referrals`;
 
   if (name.length < 2 || name.length > 120 || participantName.length < 1 ||
       participantName.length > 120 || referredLabel.length < 1 ||
       referredLabel.length > 120 || !Number.isInteger(validity) ||
-      validity < 1 || validity > 3650 ||
+      validity < 1 || validity > 3650 || !Number.isInteger(minimumGoal) || minimumGoal < 1 || minimumGoal > 100000 || terms.length > 12000 ||
       (maxReferrals !== null && (!Number.isInteger(maxReferrals) || maxReferrals < 1 || maxReferrals > 100000))) {
     redirect(back + "?error=" + encodeURIComponent("Revisa los datos de la campaña."));
   }
@@ -37,7 +37,7 @@ export async function createReferralCampaign(slug: string, formData: FormData) {
     redirect("/dashboard?error=" + encodeURIComponent("No tienes permisos para crear campañas."));
   }
 
-  const { error } = await supabase.rpc("create_referral_campaign", {
+  const { data: campaignData, error } = await supabase.rpc("create_referral_campaign", {
     p_organization_id: membership.organization_id,
     p_name: name,
     p_participant_name: participantName,
