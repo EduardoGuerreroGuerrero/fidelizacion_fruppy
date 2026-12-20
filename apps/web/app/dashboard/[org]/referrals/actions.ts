@@ -9,7 +9,9 @@ export async function createReferralCampaign(slug: string, formData: FormData) {
   const referredLabel = String(formData.get("referred_reward") ?? "").trim();
   const referrerLabel = String(formData.get("referrer_reward") ?? "").trim();
   const maxRaw = String(formData.get("max_referrals") ?? "").trim();
-  const validity = Number(formData.get("validity_days") ?? 30);\n  const minimumGoal = Number(formData.get("minimum_referrals_for_reward") ?? 3);\n  const terms = String(formData.get("terms_and_conditions") ?? "").trim();
+  const validity = Number(formData.get("validity_days") ?? 30);
+  const minimumGoal = Number(formData.get("minimum_referrals_for_reward") ?? 3);
+  const terms = String(formData.get("terms_and_conditions") ?? "").trim();
   const maxReferrals = maxRaw ? Number(maxRaw) : null;
   const back = `/dashboard/${encodeURIComponent(slug)}/referrals`;
 
