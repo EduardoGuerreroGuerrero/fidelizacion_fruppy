@@ -3,7 +3,7 @@ alter table public.referral_campaigns
   add column if not exists minimum_referrals_for_reward integer not null default 3
     check (minimum_referrals_for_reward between 1 and 100000),
   add column if not exists terms_and_conditions text not null default
-    '1. La participación es gratuita y voluntaria.\n2. Cada persona invitada debe ser un cliente nuevo para esta campaña.\n3. El registro debe completarse mediante el enlace personal del referente.\n4. No se permiten autorreferidos, registros duplicados ni datos falsos.\n5. Los beneficios están sujetos a disponibilidad y vigencia indicada por el comercio.\n6. El comercio podrá verificar la validez de los registros antes de entregar premios.\n7. La campaña puede finalizar en las fechas informadas; los beneficios ya obtenidos conservarán la vigencia indicada.';
+    E'1. La participación es gratuita y voluntaria.\n2. Cada persona invitada debe ser un cliente nuevo para esta campaña.\n3. El registro debe completarse mediante el enlace personal del referente.\n4. No se permiten autorreferidos, registros duplicados ni datos falsos.\n5. Los beneficios están sujetos a disponibilidad y vigencia indicada por el comercio.\n6. El comercio podrá verificar la validez de los registros antes de entregar premios.\n7. La campaña puede finalizar en las fechas informadas; los beneficios ya obtenidos conservarán la vigencia indicada.';
 
 -- Referrer vouchers are issued only when the participant reaches a configured
 -- multiple of the minimum goal (3, 6, 9, ...), not for every single signup.
