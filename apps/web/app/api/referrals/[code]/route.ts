@@ -27,7 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const consent = form.get("data_consent") === "on";
   if (!consent || firstName.length < 1 || firstName.length > 80 ||
       phone.length < 7 || phone.length > 32 ||
-      (email && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))) {
+      (email.length < 5 || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) {
     return NextResponse.redirect(back + "?error=" + encodeURIComponent("Revisa los datos y autoriza el tratamiento de datos."), 303);
   }
 
@@ -79,7 +79,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
         .eq("campaign_id", link.campaign_id).eq("participant_id", link.participant_id);
       const goal = Math.max(1, campaign?.minimum_referrals_for_reward ?? 3);
       const total = count ?? 0;
-      const remaining = Math.max(0, goal - (total % goal));
       const apiKey = process.env.RESEND_API_KEY;
       const from = process.env.EMAIL_FROM;
       const { data: organization } = await admin.from("organizations").select("name").eq("id", (link as { organization_id?: string }).organization_id ?? "").maybeSingle();
@@ -95,7 +94,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
           });
         } catch { /* Email delivery must not roll back a successful referral claim. */ }
       };
-      if (result.new_customer === true && customer?.email) {
+      if (customer?.email) {
         await sendEmail(customer.email, `¡Bienvenido a ${organizationName}!`,
           `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>¡Hola ${customer.first_name ?? firstName}!</h2><p>Gracias por unirte a ${organizationName}. Tu registro fue exitoso y ya haces parte de nuestro programa.</p><p><strong>Tu beneficio de bienvenida:</strong> ${(campaign?.referred_reward as {label?:string}|null)?.label ?? "Beneficio de bienvenida"}</p><p>Presenta tu tarjeta o código de beneficio en el establecimiento. ¡Te esperamos!</p></div>`);
       }
