@@ -57,6 +57,59 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
 
   const result = data as { customer_id?: string; new_customer?: boolean };
   const customerId = result.customer_id;
+  if (customerId) {
+    const { data: link } = await admin.from("referral_links")
+      .select("campaign_id,participant_id,referral_participants(display_name,customer_id,customers(email,first_name))")
+      .eq("code", code).maybeSingle();
+    if (link) {
+      const { data: campaign } = await admin.from("referral_campaigns")
+        .select("name,minimum_referrals_for_reward,referrer_reward,referred_reward")
+        .eq("id", link.campaign_id).maybeSingle();
+      const { data: claim } = await admin.from("referral_claims")
+        .select("id").eq("campaign_id", link.campaign_id)
+        .eq("participant_id", link.participant_id).eq("customer_id", customerId).maybeSingle();
+      const { data: customer } = await admin.from("customers")
+        .select("first_name,email").eq("id", customerId).maybeSingle();
+      const participantRaw = link.referral_participants as unknown;
+      const participant = Array.isArray(participantRaw) ? participantRaw[0] : participantRaw;
+      const participantRecord = participant as { display_name?: string; customer_id?: string; customers?: unknown } | null;
+      const referrerCustomerRaw = participantRecord?.customers;
+      const referrerCustomer = (Array.isArray(referrerCustomerRaw) ? referrerCustomerRaw[0] : referrerCustomerRaw) as { email?: string | null; first_name?: string } | null;
+      const { count } = await admin.from("referral_claims").select("id", { count: "exact", head: true })
+        .eq("campaign_id", link.campaign_id).eq("participant_id", link.participant_id);
+      const goal = Math.max(1, campaign?.minimum_referrals_for_reward ?? 3);
+      const total = count ?? 0;
+      const remaining = Math.max(0, goal - (total % goal));
+      const apiKey = process.env.RESEND_API_KEY;
+      const from = process.env.REFERRAL_EMAIL_FROM;
+      const sendEmail = async (to: string | null | undefined, subject: string, html: string) => {
+        if (!to || !apiKey || !from) return;
+        try {
+          await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ from, to, subject, html }),
+            signal: AbortSignal.timeout(8000),
+          });
+        } catch { /* Email delivery must not roll back a successful referral claim. */ }
+      };
+      if (result.new_customer === true && customer?.email) {
+        await sendEmail(customer.email, `¡Bienvenido a ${link.campaign_id ? "Fruppy Helados" : "nuestro programa"}!`,
+          `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>¡Hola ${customer.first_name ?? firstName}!</h2><p>Gracias por unirte a Fruppy Helados. Tu registro fue exitoso y ya haces parte de nuestro programa.</p><p><strong>Tu beneficio de bienvenida:</strong> ${(campaign?.referred_reward as {label?:string}|null)?.label ?? "Beneficio de bienvenida"}</p><p>Presenta tu tarjeta o código de beneficio en el establecimiento. ¡Te esperamos!</p></div>`);
+      }
+      if (claim && referrerCustomer?.email) {
+        const reached = total > 0 && total % goal === 0;
+        const progress = total % goal;
+        const left = reached ? 0 : goal - progress;
+        const message = reached
+          ? `¡Felicitaciones, ${participantRecord?.display_name ?? "referente"}! Alcanzaste la meta de ${goal} referidos válidos. Tu premio: ${(campaign?.referrer_reward as {label?:string}|null)?.label ?? "beneficio de referente"}.`
+          : `¡Hola ${participantRecord?.display_name ?? "referente"}! Ya llevas ${progress} de ${goal} referidos válidos para tu próximo premio. Te faltan ${left}.`;
+        await sendEmail(referrerCustomer.email,
+          reached ? "¡Meta de referidos cumplida!" : "Tu progreso en el programa de referidos",
+          `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>${reached ? "¡Lo lograste!" : "¡Vas por buen camino!"}</h2><p>${message}</p><p>Campaña: ${campaign?.name ?? "Programa de referidos"}.</p></div>`);
+      }
+    }
+  }
   if (customerId && result.new_customer === true) {
     const { data: card } = await admin.from("customer_cards")
       .select("token")
