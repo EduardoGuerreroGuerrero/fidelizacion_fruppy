@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import ReferralTurnstile from "@/components/referral-turnstile";
 
 export const instant = false;
 
@@ -50,6 +51,7 @@ export default async function ReferralLanding({
                 <label className="block text-sm font-medium text-ink">Correo electrónico <span className="font-normal text-ink-soft">(opcional)</span>
                   <input name="email" type="email" maxLength={254} autoComplete="email" className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2.5" />
                 </label>
+                <ReferralTurnstile />
                 <label className="flex items-start gap-2 text-xs leading-5 text-ink-soft">
                   <input name="data_consent" type="checkbox" required className="mt-1" />
                   Autorizo el tratamiento de mis datos personales por parte de {offer.organization_name}, conforme a su política de privacidad.
