@@ -59,7 +59,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
   const customerId = result.customer_id;
   if (customerId) {
     const { data: link } = await admin.from("referral_links")
-      .select("campaign_id,participant_id,referral_participants(display_name,customer_id,customers(email,first_name))")
+      .select("organization_id,campaign_id,participant_id,referral_participants(display_name,customer_id,customers(email,first_name))")
       .eq("code", code).maybeSingle();
     if (link) {
       const { data: campaign } = await admin.from("referral_campaigns")
@@ -81,7 +81,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
       const total = count ?? 0;
       const remaining = Math.max(0, goal - (total % goal));
       const apiKey = process.env.RESEND_API_KEY;
-      const from = process.env.REFERRAL_EMAIL_FROM;
+      const from = process.env.EMAIL_FROM;
+      const { data: organization } = await admin.from("organizations").select("name").eq("id", (link as { organization_id?: string }).organization_id ?? "").maybeSingle();
+      const organizationName = organization?.name ?? "el comercio";
       const sendEmail = async (to: string | null | undefined, subject: string, html: string) => {
         if (!to || !apiKey || !from) return;
         try {
@@ -94,8 +96,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
         } catch { /* Email delivery must not roll back a successful referral claim. */ }
       };
       if (result.new_customer === true && customer?.email) {
-        await sendEmail(customer.email, `¡Bienvenido a ${link.campaign_id ? "Fruppy Helados" : "nuestro programa"}!`,
-          `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>¡Hola ${customer.first_name ?? firstName}!</h2><p>Gracias por unirte a Fruppy Helados. Tu registro fue exitoso y ya haces parte de nuestro programa.</p><p><strong>Tu beneficio de bienvenida:</strong> ${(campaign?.referred_reward as {label?:string}|null)?.label ?? "Beneficio de bienvenida"}</p><p>Presenta tu tarjeta o código de beneficio en el establecimiento. ¡Te esperamos!</p></div>`);
+        await sendEmail(customer.email, `¡Bienvenido a ${organizationName}!`,
+          `<div style="font-family:Arial,sans-serif;line-height:1.6"><h2>¡Hola ${customer.first_name ?? firstName}!</h2><p>Gracias por unirte a ${organizationName}. Tu registro fue exitoso y ya haces parte de nuestro programa.</p><p><strong>Tu beneficio de bienvenida:</strong> ${(campaign?.referred_reward as {label?:string}|null)?.label ?? "Beneficio de bienvenida"}</p><p>Presenta tu tarjeta o código de beneficio en el establecimiento. ¡Te esperamos!</p></div>`);
       }
       if (claim && referrerCustomer?.email) {
         const reached = total > 0 && total % goal === 0;
