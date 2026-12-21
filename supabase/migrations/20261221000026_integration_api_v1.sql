@@ -34,10 +34,12 @@ begin
     raise exception 'integration_key_invalida' using errcode = '42501';
   end if;
 
-  select * into v_row
+  select k.* into v_row
     from public.integration_keys k
+    join public.organizations o on o.id = k.organization_id
    where k.key_hash = extensions.digest(trim(p_key), 'sha256')
-     and k.active;
+     and k.active
+     and o.status <> 'closed';
 
   if not found or not (p_scope = any(v_row.scopes)) then
     raise exception 'integration_key_invalida' using errcode = '42501';
