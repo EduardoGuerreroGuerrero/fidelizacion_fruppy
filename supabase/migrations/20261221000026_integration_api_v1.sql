@@ -91,7 +91,12 @@ end;
 $$;
 
 revoke execute on function public.integration_key_validar(text, text) from public, anon, authenticated;
-grant execute on function public.integration_key_validar(text, text) to service_role;
-
 revoke execute on function public.integration_customer_by_phone(uuid, text) from public, anon, authenticated;
-grant execute on function public.integration_customer_by_phone(uuid, text) to service_role;
+
+do $$
+begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname = 'service_role') then
+    grant execute on function public.integration_key_validar(text, text) to service_role;
+    grant execute on function public.integration_customer_by_phone(uuid, text) to service_role;
+  end if;
+end $$;

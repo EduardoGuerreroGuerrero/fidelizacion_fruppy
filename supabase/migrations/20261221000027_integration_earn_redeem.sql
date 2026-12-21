@@ -324,10 +324,14 @@ end;
 $$;
 
 revoke execute on function public.integration_customer_id_by_phone_unico(uuid, text) from public, anon, authenticated;
-grant execute on function public.integration_customer_id_by_phone_unico(uuid, text) to service_role;
-
 revoke execute on function public.integration_earn_by_phone(uuid, text, bigint, text, text, int) from public, anon, authenticated;
-grant execute on function public.integration_earn_by_phone(uuid, text, bigint, text, text, int) to service_role;
-
 revoke execute on function public.integration_redeem_by_phone(uuid, text, uuid, text) from public, anon, authenticated;
-grant execute on function public.integration_redeem_by_phone(uuid, text, uuid, text) to service_role;
+
+do $$
+begin
+  if exists (select 1 from pg_catalog.pg_roles where rolname = 'service_role') then
+    grant execute on function public.integration_customer_id_by_phone_unico(uuid, text) to service_role;
+    grant execute on function public.integration_earn_by_phone(uuid, text, bigint, text, text, int) to service_role;
+    grant execute on function public.integration_redeem_by_phone(uuid, text, uuid, text) to service_role;
+  end if;
+end $$;
