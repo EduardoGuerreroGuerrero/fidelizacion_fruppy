@@ -86,6 +86,7 @@ begin
        and (
          c.phone = v_e164
          or regexp_replace(coalesce(c.phone, ''), '\D+', '', 'g') = v_digits
+         or ('+' || regexp_replace(coalesce(c.phone, ''), '\D+', '', 'g')) = v_e164
          or ('+57' || regexp_replace(coalesce(c.phone, ''), '\D+', '', 'g')) = v_e164
        )
      limit 1;
