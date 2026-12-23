@@ -39,6 +39,10 @@ export default async function ReferralLanding({
                 <p className="text-xs font-semibold uppercase tracking-wide text-pl-green">Tu beneficio</p>
                 <p className="mt-1 font-semibold text-ink">{offer.referred_reward?.label ?? "Beneficio de bienvenida"}</p>
               </div>
+              <details className="mt-4 rounded-xl border border-ink/10 p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-ink">Consultar políticas y condiciones del programa</summary>
+                <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-ink-soft">{offer.terms_and_conditions || "Consulta las condiciones directamente en el establecimiento."}</p>
+              </details>
               {error ? <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
               <form method="post" action={`/api/referrals/${code}`} className="mt-5 space-y-4">
                 <label className="sr-only" aria-hidden="true">Empresa<input name="empresa" tabIndex={-1} autoComplete="off" /></label>
@@ -48,8 +52,8 @@ export default async function ReferralLanding({
                 <label className="block text-sm font-medium text-ink">Celular
                   <input name="phone" required type="tel" maxLength={32} autoComplete="tel" className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2.5" />
                 </label>
-                <label className="block text-sm font-medium text-ink">Correo electrónico <span className="font-normal text-ink-soft">(opcional)</span>
-                  <input name="email" type="email" maxLength={254} autoComplete="email" className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2.5" />
+                <label className="block text-sm font-medium text-ink">Correo electrónico
+                  <input name="email" type="email" required maxLength={254} autoComplete="email" className="mt-1 w-full rounded-xl border border-ink/15 px-3 py-2.5" />
                 </label>
                 <ReferralTurnstile />
                 <label className="flex items-start gap-2 text-xs leading-5 text-ink-soft">
